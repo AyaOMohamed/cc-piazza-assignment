@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from constants import TopicName, ReactionName, Status
-import clock
+from app.constants import TopicName, ReactionName, Status
+from app import clock
 
 USER_1 = {
     "username": "user1",

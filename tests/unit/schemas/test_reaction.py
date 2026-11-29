@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
-from schemas.reaction import ReactionCreate, ReactionCountsResponse
-from constants import ReactionName
+from app.schemas.reaction import ReactionCreate, ReactionCountsResponse
+from app.constants import ReactionName
 
 
 def test_reaction_create_valid_like():

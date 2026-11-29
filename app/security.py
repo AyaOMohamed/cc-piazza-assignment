@@ -10,8 +10,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import InvalidTokenError
 from sqlalchemy.orm import Session
 
-import models
-from database import get_db
+from app import models
+from app.database import get_db
 
 # Read the secret on each restart
 SECRET_KEY = os.environ["JWT_SECRET"]

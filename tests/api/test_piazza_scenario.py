@@ -1,7 +1,7 @@
 import pytest
 from datetime import datetime, timedelta
 from unittest.mock import patch
-from constants import TopicName, Status, ReactionName
+from app.constants import TopicName, Status, ReactionName
 
 # -------------------------
 # Test users and helpers
@@ -279,8 +279,8 @@ def test_health_post_expiry_scenario(client):
 
     # Freeze the application clock while creating and commenting.
     with (
-        patch("routers.posts.clock.get_current_time", return_value=fixed_time),
-        patch("schemas.post.clock.get_current_time", return_value=fixed_time),
+        patch("app.routers.posts.clock.get_current_time", return_value=fixed_time),
+        patch("app.schemas.post.clock.get_current_time", return_value=fixed_time),
     ):
         # TC14: Nestor creates a Health post.
         health_post = create_post(
@@ -317,9 +317,9 @@ def test_health_post_expiry_scenario(client):
     expired_time = fixed_time + timedelta(minutes=10)
 
     with (
-        patch("routers.posts.clock.get_current_time", return_value=expired_time),
-        patch("routers.topics.clock.get_current_time", return_value=expired_time),
-        patch("schemas.post.clock.get_current_time", return_value=expired_time),
+        patch("app.routers.posts.clock.get_current_time", return_value=expired_time),
+        patch("app.routers.topics.clock.get_current_time", return_value=expired_time),
+        patch("app.schemas.post.clock.get_current_time", return_value=expired_time),
     ):
         # TC17: Mary cannot react after the post expires.
         response = react_to_post(

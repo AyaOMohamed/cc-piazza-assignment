@@ -5,9 +5,7 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_PATH = Path(__file__).resolve().parent / "piazza.db"
-# Check for runtime configuration, otherwise use the default SQLite database.
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATABASE_PATH}")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./piazza.db")
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 

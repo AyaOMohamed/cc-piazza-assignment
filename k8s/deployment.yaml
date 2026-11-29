@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piazza-api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: piazza-api
+  template:
+    metadata:
+      labels:
+        app: piazza-api
+    spec:
+      containers:
+        - name: piazza-api
+          image: ayaomohamed/piazza-assignment:1
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: piazza-config
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: piazza-secrets
+                  key: JWT_SECRET
+          volumeMounts:
+            - name: piazza-storage
+              mountPath: /data
+      volumes:
+        - name: piazza-storage
+          persistentVolumeClaim:
+            claimName: piazza-assignment-pvc

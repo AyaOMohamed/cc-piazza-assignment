@@ -1,8 +1,8 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, field_validator
-from schemas.validators import validate_non_empty_text, validate_expiration
-from constants import TopicName, ReactionName, Status
-import clock
+from app.schemas.validators import validate_non_empty_text, validate_expiration
+from app.constants import TopicName, ReactionName, Status
+from app import clock
 
 
 # Request body for post creation.

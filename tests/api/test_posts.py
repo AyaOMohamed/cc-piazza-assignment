@@ -1,9 +1,9 @@
 import pytest
 from datetime import datetime, timedelta
 
-import clock
+from app import clock
 
-from constants import TopicName, Status, ReactionName
+from app.constants import TopicName, Status, ReactionName
 
 USER = {"username": "user1", "email": "user1@example.com", "password": "secret123"}
 

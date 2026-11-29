@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 
-import models
-from database import engine, SessionLocal
-from routers import auth, posts, topics
-from seeds.seed import seed_database
+from app import models
+from app.database import engine, SessionLocal
+from app.routers import auth, posts, topics
+from app.seeds.seed import seed_database
 
 
 def create_app(db_engine=engine, session_factory=SessionLocal):

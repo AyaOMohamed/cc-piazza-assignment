@@ -1,5 +1,5 @@
-from constants import TopicName
-from models import Topic
+from app.constants import TopicName
+from app.models import Topic
 
 
 def seed_topics(db):

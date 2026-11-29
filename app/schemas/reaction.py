@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from constants import ReactionName
+from app.constants import ReactionName
 
 
 class ReactionCreate(BaseModel):

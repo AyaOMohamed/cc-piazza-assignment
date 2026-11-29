@@ -2,10 +2,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from application import create_app
-from database import get_db
-from constants import TopicName
-import clock
+from app.application import create_app
+from app.database import get_db
+from app.constants import TopicName
+from app import clock
 from datetime import datetime, timedelta
 
 USER = {"username": "user1", "email": "user1@example.com", "password": "secret123"}

@@ -2,8 +2,8 @@ import pytest
 from types import SimpleNamespace
 from datetime import datetime, timedelta
 from pydantic import ValidationError
-from schemas.post import PostCreate, PostResponse, build_post_response
-from constants import TopicName, ReactionName, Status
+from app.schemas.post import PostCreate, PostResponse, build_post_response
+from app.constants import TopicName, ReactionName, Status
 
 
 def test_post_create_valid_data():

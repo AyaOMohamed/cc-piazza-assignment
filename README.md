@@ -42,63 +42,208 @@ A RESTful discussion platform built with Python and FastAPI. Piazza allows regis
 
 Clone the repository:
 
-```bash
+```
 git clone https://github.com/AyaOMohamed/cc-piazza-assignment.git
 cd cc-piazza-assignment
 ```
 
 Create and activate a virtual environment:
 
-```bash
+```
 python -m venv venv
 ```
 
 On Windows:
 
-```bash
+```
 venv\Scripts\activate
 ```
 
 On macOS/Linux:
 
-```bash
+```
 source venv/bin/activate
 ```
 
 Install dependencies:
 
-```bash
+```
 pip install -r requirements.txt
 ```
 
 ### Environment Variables
 
-Configure the JWT secret before starting the application.
+Before starting the application, configure the required environment variables:
 
-```
-export JWT_SECRET=your-secure-secret-key-of-at-least-32-characters
-```
+1. Copy the example environment file:
 
-Use a secure secret in production. Do not commit secrets or production credentials to version control.
+   ```
+   cp .env.example .env
+   ```
 
-### Running the Application
+2. Generate a secure JWT secret (for example, using python):
+
+   ```
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+3. Add the generated secret to your `.env` file:
+
+   ```
+   JWT_SECRET=your-generated-secret
+   ```
+
+4. Configure any other required environment variables in the `.env` file.
+
+**Security Note:** Always use a secure, randomly generated JWT secret in production. Do not commit `.env` files, secrets, or production credentials to version control.
+
+### Running Locally
 
 Start the FastAPI application using:
 
-```bash
-uvicorn application:app --reload
+```
+uvicorn app.main:app --reload --env-file .env
 ```
 
 The API will be available at:
 
-```text
+```
 http://127.0.0.1:8000
 ```
 
 Interactive API documentation is available at:
 
-```text
+```
 http://127.0.0.1:8000/docs
+```
+
+
+## Running with Docker
+
+Build the Docker image
+
+```
+docker build -t piazza-assignment:1 .
+```
+
+Run the container
+
+```
+docker run -d \
+  --name piazza-api \
+  -p 80:8000 \
+  --env-file .env \
+  -e DATABASE_URL=sqlite:////data/piazza.db \
+  piazza-assignment:1
+```
+**Note:** The explicit -e DATABASE_URL overrides the value from `.env` file.
+
+Check the application
+
+Open:
+
+```
+http://localhost/health
+```
+
+Expected response:
+
+```
+{"message": "Welcome to Piazza!"}
+```
+
+Stop and remove the container
+
+```
+docker stop piazza-api
+docker rm piazza-api
+```
+
+Remove the Docker image (optional)
+
+```
+docker rmi piazza-assignment:1
+```
+
+## Kubernetes Deployment (GKE)
+
+The project includes Kubernetes configuration files in the k8s/ directory to support deployment to Google Kubernetes Engine (GKE).
+
+The deployment uses:
+- **Docker Hub** to host the application image.
+- **Kubernetes Deployment** to manage the application pods.
+- **Kubernetes Secret** to securely provide the JWT secret.
+- **PersistentVolumeClaim (PVC)** to persist the SQLite database.
+- **LoadBalancer Service** to expose the API externally.
+
+### Prerequisites
+
+- A Google Cloud project with billing enabled.
+- A GKE cluster.
+- Google Cloud CLI (`gcloud`).
+- `kubectl` installed and configured.
+- A Docker Hub account.
+
+Build the application image:
+
+```bash
+docker build -t DOCKERHUB_USERNAME/piazza-assignment:latest .
+```
+
+Push the image to Docker Hub:
+
+```bash
+docker push DOCKERHUB_USERNAME/piazza-assignment:latest
+```
+
+Configure `kubectl` to communicate with your GKE cluster:
+
+```bash
+gcloud container clusters get-credentials CLUSTER_NAME \
+  --region REGION \
+  --project PROJECT_ID
+```
+
+Configure Kubernetes Secret from `.env`:
+
+```bash
+kubectl create secret generic piazza-secrets \
+  --from-env-file=.env
+```
+
+Apply the Kubernetes manifests:
+
+```bash
+kubectl apply -f k8s/
+```
+
+This creates the application Deployment, PersistentVolumeClaim, and LoadBalancer Service.
+
+Check the status of the application resources:
+
+```bash
+kubectl get deployments
+kubectl get pods
+kubectl get pvc
+kubectl get services
+```
+
+Wait for the LoadBalancer Service to receive an external IP address:
+
+```bash
+kubectl get service
+```
+
+Once the external IP is assigned, access the API at:
+
+```text
+http://EXTERNAL_IP/docs
+```
+
+The API health endpoint is also available at:
+
+```text
+http://EXTERNAL_IP/health
 ```
 
 ## API Overview
@@ -267,25 +412,25 @@ This makes tests easier to maintain and failures easier to identify while still 
 
 Run the complete test suite:
 
-```bash
+```
 pytest
 ```
 
 Run only API tests:
 
-```bash
+```
 pytest tests/api/ -v
 ```
 
 Run only unit tests:
 
-```bash
+```
 pytest tests/unit/ -v
 ```
 
 Run the required Piazza scenario tests:
 
-```bash
+```
 pytest tests/api/test_piazza_scenario.py -v
 ```
 
@@ -319,57 +464,4 @@ GET /health
 
 It returns a welcome message to confirm that the API is running.
 
-## Running with Docker
-
-### Prerequisites
-
-- Docker Desktop installed and running.
-
-### 1. Configure environment variables
-
-Copy the example configuration:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` and provide the required configuration values.
-
-### 2. Build the Docker image
-
-```bash
-docker build -t piazza-assignment:1 .
-```
-
-### 3. Run the container
-
-```bash
-docker run -d --name piazza-api -p 80:8000 --env-file .env piazza-assignment:1
-```
-
-### 4. Check the application
-
-Open:
-
-```text
-http://localhost/health
-```
-
-Expected response:
-
-```json
-{"message": "Welcome to Piazza!"}
-```
-
-### 5. Stop and remove the container
-
-```bash
-docker stop piazza-api
-docker rm piazza-api
-```
-
-### 6. Remove the Docker image (optional)
-
-```bash
-docker rmi piazza-assignment:1
-```
+## Kubernetes Deployment

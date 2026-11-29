@@ -1,5 +1,5 @@
 from datetime import datetime
-import clock
+from app import clock
 
 
 def validate_non_empty_text(value: str) -> str:

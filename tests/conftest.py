@@ -8,12 +8,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from application import create_app
-from database import get_db
+from app.application import create_app
+from app.database import get_db
 from datetime import datetime
 from unittest.mock import patch
 
-import clock
+from app import clock
 
 
 @pytest.fixture

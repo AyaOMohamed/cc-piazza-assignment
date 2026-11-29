@@ -1,6 +1,6 @@
-from database import SessionLocal
-from seeds.topic_seeds import seed_topics
-from seeds.reaction_seeds import seed_reactions
+from app.database import SessionLocal
+from app.seeds.topic_seeds import seed_topics
+from app.seeds.reaction_seeds import seed_reactions
 
 
 def seed_database(db=None):

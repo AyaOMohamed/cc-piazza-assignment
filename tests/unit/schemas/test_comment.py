@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from schemas.comment import CommentCreate, CommentResponse
+from app.schemas.comment import CommentCreate, CommentResponse
 
 
 def test_comment_create_valid_data():

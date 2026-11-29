@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from schemas.user import UserCreate, UserResponse, UserLogin, TokenResponse
+from app.schemas.user import UserCreate, UserResponse, UserLogin, TokenResponse
 
 
 def test_user_create_valid_data():

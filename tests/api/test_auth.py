@@ -3,7 +3,7 @@ import jwt
 
 from datetime import datetime, timedelta, timezone
 
-from security import ALGORITHM, SECRET_KEY
+from app.security import ALGORITHM, SECRET_KEY
 
 USER = {"username": "user1", "email": "user1@example.com", "password": "secret123"}
 

@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-import models
-from schemas.user import UserCreate, UserResponse, UserLogin, TokenResponse
-from database import get_db
-from security import create_access_token, hash_password, verify_password
+from app import models
+from app.schemas.user import UserCreate, UserResponse, UserLogin, TokenResponse
+from app.database import get_db
+from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter()
 

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
-from schemas.validators import validate_non_empty_text
+from app.schemas.validators import validate_non_empty_text
 
 
 # Request body for registration.

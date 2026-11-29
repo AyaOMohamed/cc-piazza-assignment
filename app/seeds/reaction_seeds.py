@@ -1,5 +1,5 @@
-from constants import ReactionName
-from models import ReactionType
+from app.constants import ReactionName
+from app.models import ReactionType
 
 
 def seed_reactions(db):
