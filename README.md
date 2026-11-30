@@ -1,5 +1,7 @@
 # Piazza Discussion Platform
 
+A RESTful discussion platform built with Python and FastAPI. Piazza allows registered users to create topic-based posts, interact through reactions and comments, and browse discussions according to their topic and expiry status.
+
 ## Appendix
 
 - [Features](#features)
@@ -10,14 +12,13 @@
 - [Kubernetes Deployment (GKE)](#kubernetes-deployment-gke)
 - [API Overview](#api-overview)
 - [Business Rules](#business-rules)
+- [Database Seeding](#database-seeding)
+- [UTC Timestamp Handling](#utc-timestamp-handling)
+- [Controllable Clock](#controllable-clock)
 - [Automated Testing](#automated-testing)
 - [Running Tests](#running-tests)
-- [Controllable Clock](#controllable-clock)
-- [UTC Timestamp Handling](#utc-timestamp-handling)
-- [Database Seeding](#database-seeding)
+- [CI/CD](#cicd)
 - [Health Check](#health-check)
-
-A RESTful discussion platform built with Python and FastAPI. Piazza allows registered users to create topic-based posts, interact through reactions and comments, and browse discussions according to their topic and expiry status.
 
 ## Features
 
@@ -313,22 +314,28 @@ Both likes and dislikes contribute to the total reaction count.
 
 ### Authentication
 
-- Users must register before logging in.
+- Registration requires a valid email, a non-empty username of 3–50 characters, and a password of at least 6 characters.
+- Email addresses and usernames must be unique; duplicate values return HTTP 409.
 - Passwords are stored as hashes rather than plain text.
+- API responses do not expose password hashes or secrets.
+- Users must register before logging in.
+- Login requires the registered email and matching password; invalid credentials return HTTP 401.
 - Successful login returns a JWT access token with an expiration claim.
-- Protected endpoints reject missing, invalid and expired tokens.
+- Protected endpoints reject missing, invalid, and expired tokens with HTTP 401.
 
 ### Posts
 
-- Posts must have a valid title, body, topic and expiry timestamp.
-- A post must expire after its creation timestamp.
+- Posts require a non-empty title, non-empty body, at least one topic, and an expiry timestamp.
+- Titles and bodies have no maximum length defined by the application.
+- Expiry timestamps must include a timezone, must be in the future, and must be later than the post creation timestamp.
+- Only predefined topics are accepted: Politics, Health, Sport, and Tech.
 - Posts can be retrieved after expiry.
 - Expired posts cannot receive new reactions or comments.
 - Existing comments and reactions remain associated with the post.
 
 ### Reactions
 
-- Users can like or dislike posts.
+- Users can only apply the predefined reaction types `like` and `dislike`.
 - A user can have only one reaction per post.
 - A user can replace their existing reaction.
 - Users cannot react to their own posts.
@@ -336,7 +343,7 @@ Both likes and dislikes contribute to the total reaction count.
 
 ### Comments
 
-- Comments must contain valid, non-empty text.
+- Comments must contain non-empty text.
 - Users cannot comment on expired posts.
 - Existing comments remain readable after a post expires.
 
@@ -346,6 +353,35 @@ Both likes and dislikes contribute to the total reaction count.
 - Only valid topics are accepted.
 - Most-active browsing excludes expired posts.
 - Posts are ranked by total reactions, with deterministic tie-breaking.
+
+## Database Seeding
+
+The application seeds predefined topics and reaction types during application initialisation.
+
+This ensures that the required reference data is available when the application starts.
+
+The seed functions are designed to avoid creating duplicate records when initialisation is repeated.
+
+## UTC Timestamp Handling
+
+The application uses timezone-aware UTC timestamps for post creation, comments, expiry checks, and JWT expiration.
+
+- Expiry timestamps must include an explicit timezone or UTC suffix.
+- Timestamps with offsets are converted to UTC before validation and storage.
+- Timestamps without a timezone are rejected with HTTP 422.
+- Live and expired status comparisons are performed in UTC.
+
+## Controllable Clock
+
+Expiry-related tests use a controllable application clock rather than waiting for real time to pass.
+
+This allows tests to:
+- Create posts with future expiry timestamps.
+- Advance the application clock beyond the expiry timestamp.
+- Verify that expired posts reject new interactions.
+- Confirm that expired posts remain readable with their existing data.
+
+This approach avoids slow, timing-dependent tests and makes expiry behaviour deterministic.
 
 ## Automated Testing
 
@@ -451,34 +487,26 @@ Run the required Piazza scenario tests:
 pytest tests/api/test_piazza_scenario.py -v
 ```
 
-## Controllable Clock
+## CI/CD
 
-Expiry-related tests use a controllable application clock rather than waiting for real time to pass.
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs automatically on pushes and pull requests.
 
-This allows tests to:
-- Create posts with future expiry timestamps.
-- Advance the application clock beyond the expiry timestamp.
-- Verify that expired posts reject new interactions.
-- Confirm that expired posts remain readable with their existing data.
+The workflow currently:
 
-This approach avoids slow, timing-dependent tests and makes expiry behaviour deterministic.
+- Checks out the repository.
+- Sets up Python 3.12.
+- Installs project dependencies.
+- Checks formatting with `black --check .`.
+- Runs the complete pytest suite with `python -m pytest -q`.
 
-## UTC Timestamp Handling
+The workflow uses a test-only `JWT_SECRET`; it does not deploy or publish application credentials.
 
-The application uses timezone-aware UTC timestamps for post creation, comments, expiry checks, and JWT expiration.
+Future enhancements could add:
 
-- Expiry timestamps must include an explicit timezone or UTC suffix.
-- Timestamps with offsets are converted to UTC before validation and storage.
-- Timestamps without a timezone are rejected with HTTP 422.
-- Live and expired status comparisons are performed in UTC.
-
-## Database Seeding
-
-The application seeds predefined topics and reaction types during application initialisation.
-
-This ensures that the required reference data is available when the application starts.
-
-The seed functions are designed to avoid creating duplicate records when initialisation is repeated.
+- Docker image builds and pushes to a container registry.
+- Container vulnerability and dependency security scans.
+- Kubernetes deployment after publishing a verified image.
+- Deployment to GKE using protected repository secrets and a production `JWT_SECRET`.
 
 ## Health Check
 
@@ -489,5 +517,3 @@ GET /health
 ```
 
 It returns a welcome message to confirm that the API is running.
-
-## Kubernetes Deployment
