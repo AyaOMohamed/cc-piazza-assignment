@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.constants import TopicName, Status
 from app import clock
+from app.clock import normalize_utc
 
 router = APIRouter()
 
@@ -31,7 +32,7 @@ def create_post(
         user_id=current_user.id,
         title=post.title,
         body=post.body,
-        created_at=clock.get_current_time(),
+        created_at=normalize_utc(clock.get_current_time()),
         expires_at=post.expires_at,
         topics=db_topics,
     )
@@ -68,7 +69,7 @@ def get_posts(
         query = query.filter(models.Post.topics.any(models.Topic.name == topic))
 
     # Filter by status
-    now = clock.get_current_time()
+    now = normalize_utc(clock.get_current_time())
 
     if status == Status.LIVE:
         query = query.filter(models.Post.expires_at > now)
@@ -110,7 +111,7 @@ def set_or_replace_reaction(
         raise HTTPException(status_code=404, detail="Post not found")
 
     # Check whether the post has expired
-    if post.expires_at <= clock.get_current_time():
+    if normalize_utc(post.expires_at) <= normalize_utc(clock.get_current_time()):
         raise HTTPException(status_code=409, detail="Cannot react to an expired post")
 
     # Prevent the author from reacting to their own post
@@ -177,7 +178,7 @@ def add_comment(
         raise HTTPException(status_code=404, detail="Post not found")
 
     # Check whether the post has expired
-    if post.expires_at <= clock.get_current_time():
+    if normalize_utc(post.expires_at) <= normalize_utc(clock.get_current_time()):
         raise HTTPException(status_code=409, detail="Cannot comment on an expired post")
 
     # Create a new comment
@@ -185,7 +186,7 @@ def add_comment(
         post_id=post_id,
         user_id=current_user.id,
         body=comment.body,
-        created_at=clock.get_current_time(),
+        created_at=normalize_utc(clock.get_current_time()),
     )
     db.add(new_comment)
 

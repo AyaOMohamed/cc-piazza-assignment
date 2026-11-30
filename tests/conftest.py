@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.application import create_app
 from app.database import get_db
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from app import clock
@@ -41,7 +41,7 @@ def client(tmp_path):
 
 @pytest.fixture
 def mock_clock():
-    current_time = [datetime(2026, 1, 1, 12, 0, 0)]
+    current_time = [datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)]
 
     with patch.object(
         clock,

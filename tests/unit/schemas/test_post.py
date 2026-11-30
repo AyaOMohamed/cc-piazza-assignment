@@ -1,9 +1,11 @@
 import pytest
 from types import SimpleNamespace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pydantic import ValidationError
 from app.schemas.post import PostCreate, PostResponse, build_post_response
 from app.constants import TopicName, ReactionName, Status
+from app import clock
+from app.clock import normalize_utc
 
 
 def test_post_create_valid_data():
@@ -11,7 +13,7 @@ def test_post_create_valid_data():
         title="Valid post title",
         body="Valid post body",
         topics=[TopicName.TECH],
-        expires_at=datetime(2026, 12, 1, 12, 0),
+        expires_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
     )
 
     assert data.title == "Valid post title"
@@ -57,6 +59,43 @@ def test_post_create_missing_expires_at():
         PostCreate(
             title="Valid post title", body="Valid post body", topics=[TopicName.TECH]
         )
+
+
+def test_post_create_rejects_timezone_less_expiration():
+    with pytest.raises(ValidationError, match="explicit timezone"):
+        PostCreate(
+            title="Valid post title",
+            body="Valid post body",
+            topics=[TopicName.TECH],
+            expires_at=datetime(2030, 1, 1, 12, 0),
+        )
+
+
+def test_app_clock_returns_utc_timestamp():
+    now = clock.get_current_time()
+
+    assert now.tzinfo is timezone.utc
+
+
+def test_timezone_normalization_handles_naive_and_offset_values():
+    naive = datetime(2030, 1, 1, 12, 0)
+    offset = datetime(2030, 1, 1, 12, 0, tzinfo=timezone(timedelta(hours=2)))
+
+    assert normalize_utc(naive).tzinfo is timezone.utc
+    assert normalize_utc(offset).tzinfo is timezone.utc
+    assert normalize_utc(offset).isoformat() == "2030-01-01T10:00:00+00:00"
+
+
+def test_post_create_normalizes_expiration_to_utc():
+    data = PostCreate(
+        title="Valid post title",
+        body="Valid post body",
+        topics=[TopicName.TECH],
+        expires_at=datetime(2030, 1, 1, 12, 0, tzinfo=timezone(timedelta(hours=2))),
+    )
+
+    assert data.expires_at.tzinfo is timezone.utc
+    assert data.expires_at.isoformat() == "2030-01-01T10:00:00+00:00"
 
 
 def test_post_create_invalid_expires_at():

@@ -67,9 +67,12 @@ def test_register_password_is_not_returned(client):
     response = client.post("/auth/register", json=USER)
 
     assert response.status_code == 201
-    assert "password" not in response.json()
-    assert "hashed_password" not in response.json()
     assert set(response.json()) == {"id", "username", "email"}
+
+    response_text = str(response.json()).lower()
+    assert "password" not in response_text
+    assert "hashed_password" not in response_text
+    assert "jwt_secret" not in response_text
 
 
 # -------------------------
@@ -138,3 +141,55 @@ def test_login_missing_field_returns_422(client, missing_field):
 
     errors = response.json()["detail"]
     assert any(error["loc"][-1] == missing_field for error in errors)
+
+
+def test_login_response_does_not_expose_password_hash_or_secret(client):
+    client.post("/auth/register", json=USER)
+
+    response = client.post("/auth/login", json=USER)
+
+    assert response.status_code == 200
+    assert set(response.json()) == {"access_token", "token_type"}
+
+    response_text = str(response.json()).lower()
+    assert "password" not in response_text
+    assert "hashed_password" not in response_text
+    assert "jwt_secret" not in response_text
+
+
+def test_protected_endpoint_rejects_missing_token(client):
+    response = client.get("/posts/")
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Not authenticated"}
+
+
+def test_protected_endpoint_rejects_invalid_token(client):
+    response = client.get(
+        "/posts/",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid token"}
+
+
+def test_protected_endpoint_rejects_expired_token(client):
+    client.post("/auth/register", json=USER)
+
+    expired_token = jwt.encode(
+        {
+            "sub": USER["email"],
+            "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+        },
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+    response = client.get(
+        "/posts/",
+        headers={"Authorization": f"Bearer {expired_token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid token"}

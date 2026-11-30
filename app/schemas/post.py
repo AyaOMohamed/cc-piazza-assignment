@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field, ConfigDict, field_validator
 from app.schemas.validators import validate_non_empty_text, validate_expiration
 from app.constants import TopicName, ReactionName, Status
 from app import clock
+from app.clock import normalize_utc
 
 
 # Request body for post creation.
@@ -38,7 +39,9 @@ class PostResponse(BaseModel):
 
 # Response builder
 def build_post_response(post) -> PostResponse:
-    now = clock.get_current_time()
+    now = normalize_utc(clock.get_current_time())
+    created_at = normalize_utc(post.created_at)
+    expires_at = normalize_utc(post.expires_at)
 
     likes = sum(
         1
@@ -58,13 +61,9 @@ def build_post_response(post) -> PostResponse:
         title=post.title,
         body=post.body,
         topics=[topic.name for topic in post.topics],
-        created_at=post.created_at,
-        expires_at=post.expires_at,
-        status=(
-            Status.EXPIRED
-            if post.expires_at <= clock.get_current_time()
-            else Status.LIVE
-        ),
+        created_at=created_at,
+        expires_at=expires_at,
+        status=(Status.EXPIRED if expires_at <= now else Status.LIVE),
         like_count=likes,
         dislike_count=dislikes,
         comments=[comment.body for comment in post.comments],

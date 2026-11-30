@@ -1,5 +1,22 @@
 # Piazza Discussion Platform
 
+## Appendix
+
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Getting Started](#getting-started)
+- [Running Locally](#running-locally)
+- [Running with Docker](#running-with-docker)
+- [Kubernetes Deployment (GKE)](#kubernetes-deployment-gke)
+- [API Overview](#api-overview)
+- [Business Rules](#business-rules)
+- [Automated Testing](#automated-testing)
+- [Running Tests](#running-tests)
+- [Controllable Clock](#controllable-clock)
+- [UTC Timestamp Handling](#utc-timestamp-handling)
+- [Database Seeding](#database-seeding)
+- [Health Check](#health-check)
+
 A RESTful discussion platform built with Python and FastAPI. Piazza allows registered users to create topic-based posts, interact through reactions and comments, and browse discussions according to their topic and expiry status.
 
 ## Features
@@ -445,6 +462,15 @@ This allows tests to:
 - Confirm that expired posts remain readable with their existing data.
 
 This approach avoids slow, timing-dependent tests and makes expiry behaviour deterministic.
+
+## UTC Timestamp Handling
+
+The application uses timezone-aware UTC timestamps for post creation, comments, expiry checks, and JWT expiration.
+
+- Expiry timestamps must include an explicit timezone or UTC suffix.
+- Timestamps with offsets are converted to UTC before validation and storage.
+- Timestamps without a timezone are rejected with HTTP 422.
+- Live and expired status comparisons are performed in UTC.
 
 ## Database Seeding
 

@@ -7,6 +7,7 @@ from app.constants import TopicName
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app import clock
+from app.clock import normalize_utc
 
 router = APIRouter()
 
@@ -33,7 +34,7 @@ def most_active_live_post(
         db.query(models.Post)
         .filter(
             models.Post.topics.any(models.Topic.name == topic.value),
-            models.Post.expires_at > clock.get_current_time(),
+            models.Post.expires_at > normalize_utc(clock.get_current_time()),
         )
         .order_by(
             reaction_count.desc(), models.Post.created_at.desc(), models.Post.id.asc()

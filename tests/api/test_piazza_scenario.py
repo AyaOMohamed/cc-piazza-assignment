@@ -1,5 +1,5 @@
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from app.constants import TopicName, Status, ReactionName
 
@@ -76,7 +76,7 @@ def auth_headers(token):
 
 def create_post(client, token, title, topic=TopicName.TECH.value, expires_at=None):
     if expires_at is None:
-        expires_at = datetime.now() + timedelta(days=1)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=1)
 
     response = client.post(
         "/posts/",
@@ -275,7 +275,7 @@ def test_health_post_expiry_scenario(client):
     nestor = tokens["nestor"]
     mary = tokens["mary"]
 
-    fixed_time = datetime(2026, 11, 24, 12, 0, 0)
+    fixed_time = datetime(2026, 11, 24, 12, 0, 0, tzinfo=timezone.utc)
 
     # Freeze the application clock while creating and commenting.
     with (

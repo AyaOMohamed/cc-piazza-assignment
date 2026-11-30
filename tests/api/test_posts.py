@@ -1,4 +1,5 @@
 import pytest
+from datetime import timezone
 from datetime import datetime, timedelta
 
 from app import clock
@@ -77,6 +78,20 @@ def test_create_post_success(client):
     assert data["status"] == Status.LIVE.value
 
 
+def test_create_post_accepts_explicit_timezone(client):
+    token = register_and_login(client)
+    expires_at = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+
+    response = client.post(
+        "/posts/",
+        json=create_post_body(expires_at=expires_at),
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 201
+    assert datetime.fromisoformat(response.json()["expires_at"]).tzinfo is not None
+
+
 @pytest.mark.parametrize(
     "field, value",
     [
@@ -87,6 +102,12 @@ def test_create_post_success(client):
         ("topics", []),
         ("topics", ["Invalid"]),
         ("expires_at", datetime(2000, 1, 1).isoformat()),
+        (
+            "expires_at",
+            (datetime.now(timezone.utc) + timedelta(days=1))
+            .replace(tzinfo=None)
+            .isoformat(),
+        ),
         ("expires_at", "invalid-date"),
     ],
 )

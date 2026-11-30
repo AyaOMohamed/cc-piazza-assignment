@@ -1,5 +1,6 @@
 from datetime import datetime
 from app import clock
+from app.clock import normalize_utc
 
 
 def validate_non_empty_text(value: str) -> str:
@@ -10,6 +11,10 @@ def validate_non_empty_text(value: str) -> str:
 
 
 def validate_expiration(value):
-    if value <= clock.get_current_time():
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("Expiration timestamp must include an explicit timezone")
+
+    value = normalize_utc(value)
+    if value <= normalize_utc(clock.get_current_time()):
         raise ValueError("Expiration date must be in the future")
     return value
