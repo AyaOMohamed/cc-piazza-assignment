@@ -63,6 +63,22 @@ def test_duplicate_registration_returns_409(client):
     assert duplicate.json() == {"detail": "Email address is already registered"}
 
 
+def test_duplicate_username_returns_409(client):
+    first = client.post(
+        "/auth/register",
+        json=USER,
+    )
+    assert first.status_code == 201
+
+    duplicate = client.post(
+        "/auth/register",
+        json={**USER, "email": "other@example.com"},
+    )
+
+    assert duplicate.status_code == 409
+    assert duplicate.json() == {"detail": "Username is already registered"}
+
+
 def test_register_password_is_not_returned(client):
     response = client.post("/auth/register", json=USER)
 

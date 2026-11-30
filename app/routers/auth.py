@@ -12,15 +12,19 @@ router = APIRouter()
 
 @router.post("/register", response_model=UserResponse, status_code=201)
 def register(user: UserCreate, db: Session = Depends(get_db)):
-    # Check whether another user already has this email.
-    existing_user = (
+    existing_email = (
         db.query(models.User).filter(models.User.email == user.email).first()
     )
-
-    if existing_user is not None:
+    if existing_email is not None:
         raise HTTPException(
             status_code=409, detail="Email address is already registered"
         )
+
+    existing_username = (
+        db.query(models.User).filter(models.User.username == user.username).first()
+    )
+    if existing_username is not None:
+        raise HTTPException(status_code=409, detail="Username is already registered")
 
     # Create a database user.
     # The password is hashed before it is stored.
@@ -36,7 +40,9 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Email already registered")
+        raise HTTPException(
+            status_code=409, detail="Email or username already registered"
+        )
     # Ensure the returned user reflects the persisted database state.
     db.refresh(db_user)
     return db_user
