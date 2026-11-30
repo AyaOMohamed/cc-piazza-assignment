@@ -10,6 +10,7 @@ A RESTful discussion platform built with Python and FastAPI. Piazza allows regis
 - [Running Locally](#running-locally)
 - [Running with Docker](#running-with-docker)
 - [Kubernetes Deployment (GKE)](#kubernetes-deployment-gke)
+- [CI/CD](#cicd)
 - [API Overview](#api-overview)
 - [Business Rules](#business-rules)
 - [Database Seeding](#database-seeding)
@@ -17,7 +18,6 @@ A RESTful discussion platform built with Python and FastAPI. Piazza allows regis
 - [Controllable Clock](#controllable-clock)
 - [Automated Testing](#automated-testing)
 - [Running Tests](#running-tests)
-- [CI/CD](#cicd)
 - [Health Check](#health-check)
 
 ## Features
@@ -264,6 +264,27 @@ The API health endpoint is also available at:
 http://EXTERNAL_IP/health
 ```
 
+## CI/CD
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs automatically on pushes and pull requests.
+
+The workflow currently:
+
+- Checks out the repository.
+- Sets up Python 3.12.
+- Installs project dependencies.
+- Checks formatting with `black --check .`.
+- Runs the complete pytest suite with `python -m pytest -q`.
+
+The workflow uses a test-only `JWT_SECRET`; it does not deploy or publish application credentials.
+
+Future enhancements could add:
+
+- Docker image builds and pushes to a container registry.
+- Container vulnerability and dependency security scans.
+- Kubernetes deployment after publishing a verified image.
+- Deployment to GKE using protected repository secrets and a production `JWT_SECRET`.
+
 ## API Overview
 
 All business endpoints require authentication using a JWT Bearer token.
@@ -486,27 +507,6 @@ Run the required Piazza scenario tests:
 ```
 pytest tests/api/test_piazza_scenario.py -v
 ```
-
-## CI/CD
-
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs automatically on pushes and pull requests.
-
-The workflow currently:
-
-- Checks out the repository.
-- Sets up Python 3.12.
-- Installs project dependencies.
-- Checks formatting with `black --check .`.
-- Runs the complete pytest suite with `python -m pytest -q`.
-
-The workflow uses a test-only `JWT_SECRET`; it does not deploy or publish application credentials.
-
-Future enhancements could add:
-
-- Docker image builds and pushes to a container registry.
-- Container vulnerability and dependency security scans.
-- Kubernetes deployment after publishing a verified image.
-- Deployment to GKE using protected repository secrets and a production `JWT_SECRET`.
 
 ## Health Check
 
