@@ -143,6 +143,27 @@ def test_most_active_returns_newest_post_when_reaction_counts_tie(client, mock_c
     assert response.json()[0]["id"] == post_2["id"]
 
 
+def test_most_active_returns_lowest_id_when_fully_tied(client, mock_clock):
+    token_1 = register_and_login(client, USER_1)
+    token_2 = register_and_login(client, USER_2)
+
+    # Create two posts with the same timestamp.
+    post_1 = create_post(client, token_1, "Older post")
+    post_2 = create_post(client, token_1, "Newer post")
+
+    assert react_to_post(client, token_2, post_1["id"]).status_code == 200
+    assert react_to_post(client, token_2, post_2["id"]).status_code == 200
+
+    response = client.get(
+        f"/topics/{TopicName.TECH.value}/most-active",
+        headers=auth_headers(token_1),
+    )
+
+    assert response.status_code == 200
+    assert post_1["id"] < post_2["id"]
+    assert response.json()[0]["id"] == post_1["id"]
+
+
 def test_most_active_excludes_expired_posts(client, mock_clock):
     token_1 = register_and_login(client, USER_1)
     token_2 = register_and_login(client, USER_2)

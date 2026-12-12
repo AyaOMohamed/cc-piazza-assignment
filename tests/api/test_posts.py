@@ -1,6 +1,8 @@
 import pytest
 from datetime import timezone
 from datetime import datetime, timedelta
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app import clock
 
@@ -78,9 +80,33 @@ def test_create_post_success(client):
     assert data["status"] == Status.LIVE.value
 
 
-def test_create_post_accepts_explicit_timezone(client):
+def test_create_post_with_multiple_topics(client):
     token = register_and_login(client)
-    expires_at = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+
+    response = client.post(
+        "/posts/",
+        json=create_post_body(topics=[TopicName.TECH.value, TopicName.HEALTH.value]),
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 201, response.json()
+
+    data = response.json()
+
+    assert len(data["topics"]) == 2
+    assert TopicName.TECH.value in data["topics"]
+    assert TopicName.HEALTH.value in data["topics"]
+
+
+@pytest.mark.parametrize(
+    "expires_at",
+    [
+        (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
+        (datetime.now(timezone(timedelta(hours=2))) + timedelta(days=1)).isoformat(),
+    ],
+)
+def test_create_post_accepts_explicit_timezone(client, expires_at):
+    token = register_and_login(client)
 
     response = client.post(
         "/posts/",
@@ -89,7 +115,8 @@ def test_create_post_accepts_explicit_timezone(client):
     )
 
     assert response.status_code == 201
-    assert datetime.fromisoformat(response.json()["expires_at"]).tzinfo is not None
+    returned_expiry = datetime.fromisoformat(response.json()["expires_at"])
+    assert returned_expiry.utcoffset() == timedelta(0)
 
 
 @pytest.mark.parametrize(
@@ -101,7 +128,7 @@ def test_create_post_accepts_explicit_timezone(client):
         ("body", "   "),
         ("topics", []),
         ("topics", ["Invalid"]),
-        ("expires_at", datetime(2000, 1, 1).isoformat()),
+        ("expires_at", datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc).isoformat()),
         (
             "expires_at",
             (datetime.now(timezone.utc) + timedelta(days=1))
@@ -378,6 +405,34 @@ def test_replace_like_with_dislike(client):
 
     assert response.status_code == 200
     assert response.json() == {"like_count": 0, "dislike_count": 1}
+
+
+def test_repeated_reaction_do_not_change_count(client):
+    author_token = register_and_login(client, USER)
+    other_token = register_and_login(client, OTHER_USER)
+
+    created = client.post(
+        "/posts/", json=create_post_body(), headers=auth_headers(author_token)
+    )
+    post_id = created.json()["id"]
+
+    response = client.put(
+        f"/posts/{post_id}/reaction",
+        json={"reaction": ReactionName.LIKE.value},
+        headers=auth_headers(other_token),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"like_count": 1, "dislike_count": 0}
+
+    response = client.put(
+        f"/posts/{post_id}/reaction",
+        json={"reaction": ReactionName.LIKE.value},
+        headers=auth_headers(other_token),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"like_count": 1, "dislike_count": 0}
 
 
 def test_reaction_post_not_found(client):

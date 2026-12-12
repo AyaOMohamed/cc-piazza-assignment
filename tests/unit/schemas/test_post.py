@@ -9,11 +9,13 @@ from app.clock import normalize_utc
 
 
 def test_post_create_valid_data():
+    future_date = datetime.now(timezone.utc) + timedelta(days=1)
+
     data = PostCreate(
         title="Valid post title",
         body="Valid post body",
         topics=[TopicName.TECH],
-        expires_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
+        expires_at=future_date,
     )
 
     assert data.title == "Valid post title"
@@ -28,7 +30,7 @@ def test_post_create_rejects_whitespace_title(title):
             title=title,
             body="Valid post body",
             topics=[TopicName.TECH],
-            expires_at=datetime(2026, 12, 1, 12, 0),
+            expires_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
         )
 
 
@@ -39,7 +41,7 @@ def test_post_create_rejects_whitespace_body(body):
             title="Valid post title",
             body=body,
             topics=[TopicName.TECH],
-            expires_at=datetime(2026, 12, 1, 12, 0),
+            expires_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
         )
 
 
@@ -50,7 +52,7 @@ def test_post_create_rejects_invalid_topic(topics):
             title="Python discussion",
             body="Valid post body",
             topics=topics,
-            expires_at=datetime(2026, 12, 1, 12, 0),
+            expires_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
         )
 
 
@@ -104,7 +106,7 @@ def test_post_create_invalid_expires_at():
             title="Valid post title",
             body="Valid post body",
             topics=[TopicName.TECH],
-            expires_at=datetime.now() - timedelta(days=1),
+            expires_at=datetime.now(timezone.utc) - timedelta(days=1),
         )
 
 
@@ -115,8 +117,8 @@ def test_post_response_valid_data():
         title="Valid post title",
         body="Valid post body",
         topics=[TopicName.TECH],
-        created_at=datetime.now(),
-        expires_at=datetime.now() + timedelta(days=1),
+        created_at=datetime.now(timezone.utc),
+        expires_at=datetime.now(timezone.utc) + timedelta(days=1),
         status=Status.LIVE,
         like_count=2,
         dislike_count=1,
@@ -139,8 +141,8 @@ def test_post_response_missing_required_field():
             title="Valid post title",
             body="Valid post body",
             topics=[TopicName.TECH],
-            created_at=datetime.now(),
-            expires_at=datetime.now() + timedelta(days=1),
+            created_at=datetime.now(timezone.utc),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=1),
             status=Status.LIVE,
             like_count=2,
             dislike_count=1,
@@ -149,7 +151,7 @@ def test_post_response_missing_required_field():
 
 
 def test_post_response_serialization():
-    now = datetime.now()
+    now = datetime.now(timezone.utc)
 
     post = PostResponse(
         id=1,
@@ -175,7 +177,7 @@ def test_post_response_serialization():
 
 
 def test_build_post_response():
-    now = datetime.now()
+    now = datetime.now(timezone.utc)
 
     post = SimpleNamespace(
         id=1,
@@ -205,7 +207,7 @@ def test_build_post_response():
 
 
 def test_build_post_response_expired_post():
-    now = datetime.now()
+    now = datetime.now(timezone.utc)
 
     post = SimpleNamespace(
         id=1,

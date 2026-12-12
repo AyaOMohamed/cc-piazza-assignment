@@ -5,7 +5,7 @@ from app.security import get_current_user
 from app.schemas.post import PostCreate, PostResponse, build_post_response
 from app.schemas.reaction import ReactionCreate, ReactionCountsResponse
 from app.schemas.comment import CommentCreate, CommentResponse
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.constants import TopicName, Status
 from app import clock
@@ -44,12 +44,12 @@ def create_post(
         db.commit()
         db.refresh(db_post)
 
-    except IntegrityError as exc:
+    except IntegrityError:
         db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail={"message": "Could not create post", "error": str(exc.orig)},
-        )
+        raise HTTPException(status_code=409, detail="Could not create post")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not create post")
 
     return build_post_response(db_post)
 
@@ -153,9 +153,12 @@ def set_or_replace_reaction(
         db.commit()
         db.refresh(post)
 
-    except Exception:
+    except IntegrityError:
         db.rollback()
-        raise
+        raise HTTPException(status_code=409, detail="Could not update reaction")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not update reaction")
 
     post_response = build_post_response(post)
 
@@ -194,8 +197,11 @@ def add_comment(
         db.commit()
         db.refresh(new_comment)
 
-    except Exception:
+    except IntegrityError:
         db.rollback()
-        raise
+        raise HTTPException(status_code=409, detail="Could not add comment")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not add comment")
 
     return new_comment
