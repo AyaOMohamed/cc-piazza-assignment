@@ -6,6 +6,7 @@ from sqlalchemy import (
     Text,
     DateTime,
     CheckConstraint,
+    UniqueConstraint,
     Table,
 )
 from sqlalchemy.orm import relationship
@@ -85,6 +86,10 @@ class ReactionType(Base):
 
 class Reaction(Base):
     __tablename__ = "reactions"
+
+    __table_args__ = (
+        UniqueConstraint("post_id", "user_id", name="uq_reaction_post_user"),
+    )
 
     type_id = Column(
         Integer, ForeignKey("reaction_types.id"), primary_key=True, nullable=False

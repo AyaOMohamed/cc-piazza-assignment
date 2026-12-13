@@ -5,11 +5,10 @@ os.environ["JWT_SECRET"] = "test-only-secret-not-for-deployment-123456789"
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.application import create_app
-from app.database import get_db
+from app.database import create_sqlite_engine, get_db
 from datetime import datetime, timezone
 from unittest.mock import patch
 
@@ -18,10 +17,7 @@ from app import clock
 
 @pytest.fixture
 def client(tmp_path):
-    engine = create_engine(
-        f"sqlite:///{tmp_path / 'piazza-test.db'}",
-        connect_args={"check_same_thread": False},
-    )
+    engine = create_sqlite_engine(f"sqlite:///{tmp_path / 'piazza-test.db'}")
     sessions = sessionmaker(bind=engine)
 
     app = create_app(db_engine=engine, session_factory=sessions)

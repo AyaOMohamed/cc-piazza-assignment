@@ -1,10 +1,12 @@
+import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from app.application import create_app
-from app.database import get_db
+from app.database import create_sqlite_engine, get_db
 from app.constants import TopicName
+from app.models import Comment
 from app import clock
 from datetime import datetime, timedelta
 
@@ -57,10 +59,7 @@ def test_data_persists_after_reopening_application(tmp_path):
     database_url = f"sqlite:///{database_path}"
 
     # First application instance
-    engine = create_engine(
-        database_url,
-        connect_args={"check_same_thread": False},
-    )
+    engine = create_sqlite_engine(database_url)
     sessions = sessionmaker(bind=engine)
 
     app = create_app(db_engine=engine, session_factory=sessions)
@@ -87,10 +86,7 @@ def test_data_persists_after_reopening_application(tmp_path):
     engine.dispose()
 
     # Second application instance, using the same database file.
-    reopened_engine = create_engine(
-        database_url,
-        connect_args={"check_same_thread": False},
-    )
+    reopened_engine = create_sqlite_engine(database_url)
     reopened_sessions = sessionmaker(bind=reopened_engine)
 
     reopened_app = create_app(
@@ -132,3 +128,24 @@ def test_data_persists_after_reopening_application(tmp_path):
 
     finally:
         reopened_engine.dispose()
+
+
+def test_database_enforces_foreign_keys(tmp_path):
+    engine = create_sqlite_engine(f"sqlite:///{tmp_path / 'foreign-keys-test.db'}")
+    sessions = sessionmaker(bind=engine)
+    create_app(db_engine=engine, session_factory=sessions)
+
+    try:
+        with sessions() as session:
+            session.add(
+                Comment(
+                    post_id=999,
+                    user_id=999,
+                    body="Orphan comment",
+                    created_at=clock.get_current_time(),
+                )
+            )
+            with pytest.raises(IntegrityError):
+                session.commit()
+    finally:
+        engine.dispose()
